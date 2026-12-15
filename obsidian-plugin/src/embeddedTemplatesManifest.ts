@@ -3,7 +3,7 @@ import type { TemplatesManifestV1 } from "./templatesManifest.js";
 /** Liste des gabarits — identique à `templates-manifest.github.json` (hors réseau). */
 export const EMBEDDED_TEMPLATES_MANIFEST: TemplatesManifestV1 = {
   version: 1,
-  bundleZipUrl: "https://github.com/Atelier-Recherche/obbwasm/archive/refs/heads/main.zip",
+  bundleZipUrl: "https://github.com/Atelier-Recherche/BookBrew/archive/refs/heads/main.zip",
   templates: [
     {
       id: "garamond-brsnoba5",

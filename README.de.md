@@ -1,3 +1,5 @@
+# BookBrew
+
 <div align="center" id="head">
 
 
@@ -5,7 +7,7 @@
 <tr>
 <td><img src="https://atelier.atechnologie.fr/wp-content/uploads/2026/09/BookBrew.webp" alt="BookBrew" width="140" /></td>
 <td align="left">
-<h1 style="margin:0">BookBrew</h1>
+<p style="margin:0;font-size:2em;font-weight:700">BookBrew</p>
 <p style="margin:0.25em 0 0"><strong>Studio für Buchgestaltung</strong><br/>Markdown → PDF · Pandoc WASM · Typst WASM · Obsidian-Plugin</p>
 </td>
 </tr>
@@ -23,7 +25,7 @@
 
 <p>
 <a href="https://atelier.atechnologie.fr/"><img src="https://img.shields.io/badge/🌐_l'Atelier-atelier.atechnologie.fr-2d5016?style=for-the-badge" alt="Website l'Atelier" /></a>
-<a href="https://github.com/Atelier-Recherche/obbwasm"><img src="https://img.shields.io/badge/📦_Repository-GitHub-181717?style=for-the-badge&logo=github" alt="GitHub-Repository" /></a>
+<a href="https://github.com/Atelier-Recherche/BookBrew"><img src="https://img.shields.io/badge/📦_Repository-GitHub-181717?style=for-the-badge&logo=github" alt="GitHub-Repository" /></a>
 <a href="https://obsidian.md/plugins?search=BRAT#"><img src="https://img.shields.io/badge/⬇️_Obsidian_Plugin-BRAT-7c3aed?style=for-the-badge&logo=obsidian&logoColor=white" alt="Plugin über BRAT installieren" /></a>
 </p>
 
@@ -46,7 +48,7 @@
 
 ## 📖 Über das Projekt
 
-**BookBrew** (Repository `obbwasm`) ist ein Studio für Buchgestaltung und Druckvorbereitung mit einer **100 % WebAssembly**-Pipeline im Browser (und in Obsidian):
+**BookBrew** (Repository [`BookBrew`](https://github.com/Atelier-Recherche/BookBrew)) ist ein Studio für Buchgestaltung und Druckvorbereitung mit einer **100 % WebAssembly**-Pipeline im Browser (und in Obsidian):
 
 - 📝 Dokumentenkonvertierung über **Pandoc WASM**
 - 📐 Satz mit **Typst WASM**
@@ -62,7 +64,7 @@ Für den Hauptworkflow sind keine lokale Pandoc- oder Typst-Installation nötig.
 
 1. 🔌 **BRAT** installieren: [Obsidian — BRAT](https://obsidian.md/plugins?search=BRAT#)
 2. ➕ Dieses Repository mit *„Add Beta plugin“* hinzufügen:  
-   `https://github.com/Atelier-Recherche/obbwasm`  
+   `https://github.com/Atelier-Recherche/BookBrew`  
    (Plugin-Ordner: `obsidian-plugin/` — Release-Workflow für `main.js`, `manifest.json`, `styles.css`, WASM)
 
 3. 📥 **Typst-Vorlagen** in den Plugin-Einstellungen herunterladen (oder lokalen `typeset/`-Ordner angeben).
@@ -165,7 +167,7 @@ Vorlagen + Site: siehe `deploy.ps1` im Repository-Wurzelverzeichnis.
 | | |
 | --- | --- |
 | 🌐 **l'Atelier** | [atelier.atechnologie.fr](https://atelier.atechnologie.fr/) |
-| 📦 **Repository** | [github.com/Atelier-Recherche/obbwasm](https://github.com/Atelier-Recherche/obbwasm) |
+| 📦 **Repository** | [github.com/Atelier-Recherche/BookBrew](https://github.com/Atelier-Recherche/BookBrew) |
 | 📄 **Pandoc** | [pandoc.org](https://pandoc.org/) |
 | 📐 **Typst** | [typst.app](https://typst.app/) |
 | 🔌 **Obsidian** | [obsidian.md](https://obsidian.md/) |

@@ -309,8 +309,8 @@ export default class ObbWasmBookPlugin extends Plugin {
     this.registerView(VIEW_TYPE_OBB, (leaf) => new ObbBookView(leaf, this));
     this.addRibbonIcon("book-open", "BookBrew", () => void this.activateView());
     this.addCommand({
-      id: "open-bookbrew-view",
-      name: "Ouvrir la vue BookBrew",
+      id: "open-book-view",
+      name: "Ouvrir la vue livre",
       callback: () => void this.activateView(),
     });
     this.addSettingTab(new ObbWasmSettingTab(this.app, this));
@@ -1027,9 +1027,6 @@ export default class ObbWasmBookPlugin extends Plugin {
         }
       },
     });
-    if (mediaDebugLog?.length) {
-      console.info(`[obbwasm médias]\n${mediaDebugLog.join("\n")}`);
-    }
     if (!out.pdf) {
       const msg = JSON.stringify(out.diagnostics ?? []);
       throw new Error(`Compilation sans PDF. ${msg.slice(0, 400)}`);

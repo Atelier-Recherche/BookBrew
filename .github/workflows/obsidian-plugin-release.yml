@@ -1,6 +1,5 @@
-# Attestations + assets plugin Obsidian (3 fichiers catalogue).
-# release.ps1 cree souvent la release en local ; ce workflow complete
-# (upload si besoin) et signe les artefacts quand un tag semver est pousse.
+# Source de vérité des assets plugin (main.js / manifest / styles) + attestations.
+# release.ps1 pousse seulement le tag semver ; ce workflow build et publie la release.
 name: Release Obsidian plugin
 
 on:

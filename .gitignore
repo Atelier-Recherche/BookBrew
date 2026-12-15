@@ -25,3 +25,8 @@ old/
 build.ps1
 deploy.ps1
 release.ps1
+
+# Artefacts release locaux (zip dans TEMP normalement)
+bookbrew-*.zip
+bookbrew-web-*.zip
+_stage_*/

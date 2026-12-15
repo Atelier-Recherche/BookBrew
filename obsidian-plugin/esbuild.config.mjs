@@ -14,17 +14,16 @@ const typstWasmCoreAbs = path.join(
   "pkg",
   "typst_ts_web_compiler.mjs",
 );
+const setimmediateStubAbs = path.join(__dirname, "src", "setimmediate-stub.ts");
+const pdfWorkerAbs = path.join(rootNodeModules, "pdfjs-dist", "build", "pdf.worker.min.mjs");
 if (!fs.existsSync(pandocCoreAbs)) {
   throw new Error(`pandoc core introuvable : ${pandocCoreAbs}`);
 }
 if (!fs.existsSync(typstWasmCoreAbs)) {
   throw new Error(`typst wasm pkg introuvable : ${typstWasmCoreAbs}`);
 }
-
-const workerSrc = path.join(rootNodeModules, "pdfjs-dist", "build", "pdf.worker.min.mjs");
-const workerDest = path.join(__dirname, "pdf.worker.min.mjs");
-if (!fs.existsSync(workerSrc)) {
-  throw new Error(`pdfjs worker introuvable : ${workerSrc}`);
+if (!fs.existsSync(pdfWorkerAbs)) {
+  throw new Error(`pdfjs worker introuvable : ${pdfWorkerAbs}`);
 }
 
 await esbuild.build({
@@ -37,6 +36,11 @@ await esbuild.build({
   sourcemap: "inline",
   external: ["obsidian"],
   logLevel: "info",
+  alias: {
+    // JSZip → lie → immediate ; et setimmediate (polyfills avec createElement("script"))
+    setimmediate: setimmediateStubAbs,
+    immediate: setimmediateStubAbs,
+  },
   plugins: [
     {
       name: "resolve-pandoc-core",
@@ -54,8 +58,20 @@ await esbuild.build({
         }));
       },
     },
+    {
+      name: "pdf-worker-as-text",
+      setup(build) {
+        build.onResolve({ filter: /^pdfjs-dist\/build\/pdf\.worker\.min\.mjs$/ }, () => ({
+          path: pdfWorkerAbs,
+          namespace: "pdf-worker-text",
+        }));
+        build.onLoad({ filter: /.*/, namespace: "pdf-worker-text" }, () => ({
+          contents: fs.readFileSync(pdfWorkerAbs, "utf8"),
+          loader: "text",
+        }));
+      },
+    },
   ],
 });
 
-fs.copyFileSync(workerSrc, workerDest);
-console.log(`Copié : pdf.worker.min.mjs → ${workerDest}`);
+console.log("Build plugin OK (worker PDF embarqué, setimmediate stubbé).");

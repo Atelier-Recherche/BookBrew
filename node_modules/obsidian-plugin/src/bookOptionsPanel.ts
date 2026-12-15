@@ -69,11 +69,11 @@ export function mountBookOptionsPanel(root: HTMLElement, cb: BookOptionsPanelCal
     expandDependentBookOptionIds(filterOptionIdsByTemplate(allIds, supported)),
   );
 
-  const wrap = document.createElement("div");
+  const wrap = activeDocument.createElement("div");
   wrap.className = "obb-book-options-form";
   root.appendChild(wrap);
 
-  const hBook = document.createElement("h4");
+  const hBook = activeDocument.createElement("h4");
   hBook.className = "obb-book-options-heading";
   hBook.textContent = fr.ui.bookOptions;
   wrap.appendChild(hBook);
@@ -83,31 +83,33 @@ export function mountBookOptionsPanel(root: HTMLElement, cb: BookOptionsPanelCal
     supported.length === 1 &&
     supported[0].toLowerCase() === "none";
   if (metaSaysNone && visibleOptionIds.length === 0) {
-    const empty = document.createElement("p");
+    const empty = activeDocument.createElement("p");
     empty.className = "obbwasm-help-text";
     empty.textContent = fr.ui.bookOptionsNone;
     wrap.appendChild(empty);
     return;
   }
 
-  const langRow = document.createElement("div");
+  const langRow = activeDocument.createElement("div");
   langRow.className = "obb-book-opt-lang-row";
-  const langLab = document.createElement("span");
+  const langLab = activeDocument.createElement("span");
   langLab.className = "obb-book-opt-label";
   langLab.textContent = fr.ui.documentLanguage;
-  const langSel = document.createElement("select");
+  const langSel = activeDocument.createElement("select");
   langSel.className = "dropdown";
   for (const lang of ["fr", "en", "de", "es"] as DocumentLang[]) {
-    const opt = document.createElement("option");
+    const opt = activeDocument.createElement("option");
     opt.value = lang;
     opt.textContent =
       lang === "fr" ? "Français" : lang === "en" ? "English" : lang === "de" ? "Deutsch" : "Español";
     langSel.appendChild(opt);
   }
   langSel.value = getLayout().documentLang;
-  langSel.addEventListener("change", async () => {
-    const layout = getLayout();
-    await setLayout({ ...layout, documentLang: langSel.value as DocumentLang });
+  langSel.addEventListener("change", () => {
+    void (async () => {
+      const layout = getLayout();
+      await setLayout({ ...layout, documentLang: langSel.value as DocumentLang });
+    })();
   });
   langRow.appendChild(langLab);
   langRow.appendChild(langSel);
@@ -129,40 +131,40 @@ export function mountBookOptionsPanel(root: HTMLElement, cb: BookOptionsPanelCal
 
     const expanded = openSections[sectionKey] === true;
     const nonDefault = countBookOptionsNonDefaultInDefs(defs, getLayout().values);
-    const section = document.createElement("section");
+    const section = activeDocument.createElement("section");
     section.className = "obb-book-options-section" + (expanded ? " is-open" : "");
 
-    const head = document.createElement("button");
+    const head = activeDocument.createElement("button");
     head.type = "button";
     head.className = "obb-book-options-section-toggle";
     head.setAttribute("aria-expanded", expanded ? "true" : "false");
 
-    const chev = document.createElement("span");
+    const chev = activeDocument.createElement("span");
     chev.className = "obb-book-options-chevron";
     chev.textContent = "▶";
     chev.style.cssText = `display:inline-block;transition:transform .15s;transform:${expanded ? "rotate(90deg)" : "none"}`;
 
-    const title = document.createElement("span");
+    const title = activeDocument.createElement("span");
     title.className = "obb-book-options-section-heading";
     title.textContent = (fr.ui.optionSections as Record<string, string>)[sectionKey] ?? sectionKey;
 
-    const pill = document.createElement("span");
+    const pill = activeDocument.createElement("span");
     pill.className = "obb-book-options-count-pill";
     pill.textContent = String(defs.length);
 
-    const pillNd = document.createElement("span");
+    const pillNd = activeDocument.createElement("span");
     pillNd.className =
       "obb-book-options-count-pill" + (nonDefault > 0 ? " obb-book-options-count-pill--nondefault" : " obb-book-options-count-pill--zero");
     pillNd.textContent = String(nonDefault);
     pillNd.title = fr.ui.bookOptionsNonDefaultHint;
 
-    const countWrap = document.createElement("span");
+    const countWrap = activeDocument.createElement("span");
     countWrap.className = "obb-book-options-section-count";
     countWrap.append(pill, pillNd);
 
     head.append(chev, title, countWrap);
 
-    const grid = document.createElement("div");
+    const grid = activeDocument.createElement("div");
     grid.className = "obb-book-options-section-grid";
     grid.hidden = !expanded;
 
@@ -185,65 +187,67 @@ export function mountBookOptionsPanel(root: HTMLElement, cb: BookOptionsPanelCal
 
   const labelsFilled = countNonEmptyStringOverrides(getLayout().stringOverrides, STRING_OVERRIDE_KEYS);
   const labExpanded = openSections.labels === true;
-  const labelsSection = document.createElement("section");
+  const labelsSection = activeDocument.createElement("section");
   labelsSection.className = "obb-book-options-section obb-book-options-labels" + (labExpanded ? " is-open" : "");
 
-  const lHead = document.createElement("button");
+  const lHead = activeDocument.createElement("button");
   lHead.type = "button";
   lHead.className = "obb-book-options-section-toggle";
   lHead.setAttribute("aria-expanded", labExpanded ? "true" : "false");
 
-  const lChev = document.createElement("span");
+  const lChev = activeDocument.createElement("span");
   lChev.className = "obb-book-options-chevron";
   lChev.textContent = "▶";
   lChev.style.cssText = `display:inline-block;transition:transform .15s;transform:${labExpanded ? "rotate(90deg)" : "none"}`;
 
-  const lTitle = document.createElement("span");
+  const lTitle = activeDocument.createElement("span");
   lTitle.className = "obb-book-options-section-heading";
   lTitle.textContent = fr.ui.customLabels;
 
-  const lPill = document.createElement("span");
+  const lPill = activeDocument.createElement("span");
   lPill.className = "obb-book-options-count-pill";
   lPill.textContent = String(STRING_OVERRIDE_KEYS.length);
 
-  const lPillNd = document.createElement("span");
+  const lPillNd = activeDocument.createElement("span");
   lPillNd.className =
     "obb-book-options-count-pill" + (labelsFilled > 0 ? " obb-book-options-count-pill--nondefault" : " obb-book-options-count-pill--zero");
   lPillNd.textContent = String(labelsFilled);
   lPillNd.title = fr.ui.bookOptionsLabelsFilledHint;
 
-  const lCountWrap = document.createElement("span");
+  const lCountWrap = activeDocument.createElement("span");
   lCountWrap.className = "obb-book-options-section-count";
   lCountWrap.append(lPill, lPillNd);
 
   lHead.append(lChev, lTitle, lCountWrap);
 
-  const labelsBody = document.createElement("div");
+  const labelsBody = activeDocument.createElement("div");
   labelsBody.className = "obb-book-options-labels-grid";
   labelsBody.hidden = !labExpanded;
 
-  const hint = document.createElement("p");
+  const hint = activeDocument.createElement("p");
   hint.className = "obbwasm-help-text";
   hint.textContent = fr.ui.stringsPlaceholder;
   labelsBody.appendChild(hint);
 
   for (const key of STRING_OVERRIDE_KEYS) {
-    const row = document.createElement("label");
+    const row = activeDocument.createElement("label");
     row.className = "obb-book-opt-field";
-    const sp = document.createElement("span");
+    const sp = activeDocument.createElement("span");
     sp.className = "obb-book-opt-label";
     const docK = OVERRIDE_KEY_TO_DOC[key];
     sp.textContent = docK ? String((fr.doc as Record<string, string>)[docK] ?? key) : key;
-    const inp = document.createElement("input");
+    const inp = activeDocument.createElement("input");
     inp.type = "text";
     inp.value = getLayout().stringOverrides[key] ?? "";
     inp.spellcheck = false;
-    inp.addEventListener("change", async () => {
-      const layout = getLayout();
-      await setLayout({
-        ...layout,
-        stringOverrides: { ...layout.stringOverrides, [key]: inp.value },
-      });
+    inp.addEventListener("change", () => {
+      void (async () => {
+        const layout = getLayout();
+        await setLayout({
+          ...layout,
+          stringOverrides: { ...layout.stringOverrides, [key]: inp.value },
+        });
+      })();
     });
     row.append(sp, inp);
     labelsBody.appendChild(row);
@@ -269,29 +273,29 @@ function renderControl(
   patchValues: (p: Partial<Record<string, boolean | string>>) => Promise<void>,
 ): HTMLElement {
   if (def.kind === "number") {
-    const row = document.createElement("label");
+    const row = activeDocument.createElement("label");
     row.className = "obb-book-opt-field inline-field";
-    const sp = document.createElement("span");
+    const sp = activeDocument.createElement("span");
     sp.className = "obb-book-opt-label";
     sp.textContent = optLabel(fr, def);
-    const inp = document.createElement("input");
+    const inp = activeDocument.createElement("input");
     inp.type = "number";
     inp.step = "0.05";
     inp.min = "0.5";
     inp.max = "4";
     const cur0 = getLayout().values[def.id];
     inp.value = typeof cur0 === "string" ? cur0 : "1.2";
-    inp.addEventListener("change", async () => {
-      await patchValues({ [def.id]: inp.value });
+    inp.addEventListener("change", () => {
+      void patchValues({ [def.id]: inp.value });
     });
     row.append(sp, inp);
     return row;
   }
 
   if (def.kind === "bool") {
-    const row = document.createElement("div");
+    const row = activeDocument.createElement("div");
     row.className = "obb-book-opt-bool";
-    const btn = document.createElement("button");
+    const btn = activeDocument.createElement("button");
     btn.type = "button";
     const sync = () => {
       const val = getLayout().values[def.id];
@@ -299,50 +303,52 @@ function renderControl(
     };
     sync();
     btn.textContent = optLabel(fr, def);
-    btn.addEventListener("click", async () => {
-      const cur = getLayout().values[def.id];
-      await patchValues({ [def.id]: !(cur === true) });
-      sync();
+    btn.addEventListener("click", () => {
+      void (async () => {
+        const cur = getLayout().values[def.id];
+        await patchValues({ [def.id]: !(cur === true) });
+        sync();
+      })();
     });
     row.appendChild(btn);
     return row;
   }
 
   if (def.kind === "enum" && def.enumValues) {
-    const row = document.createElement("label");
+    const row = activeDocument.createElement("label");
     row.className = "obb-book-opt-field inline-field";
-    const sp = document.createElement("span");
+    const sp = activeDocument.createElement("span");
     sp.className = "obb-book-opt-label";
     sp.textContent = optLabel(fr, def);
-    const sel = document.createElement("select");
+    const sel = activeDocument.createElement("select");
     sel.className = "dropdown";
     const cur0 = getLayout().values[def.id];
     const cur = typeof cur0 === "string" ? cur0 : def.enumValues[0];
     for (const ev of def.enumValues) {
-      const opt = document.createElement("option");
+      const opt = activeDocument.createElement("option");
       opt.value = ev;
       opt.textContent = optEnumLabel(fr, def, ev);
       sel.appendChild(opt);
     }
     sel.value = cur;
-    sel.addEventListener("change", async () => {
-      await patchValues({ [def.id]: sel.value });
+    sel.addEventListener("change", () => {
+      void patchValues({ [def.id]: sel.value });
     });
     row.append(sp, sel);
     return row;
   }
 
-  const row = document.createElement("label");
+  const row = activeDocument.createElement("label");
   row.className = "obb-book-opt-field inline-field";
-  const sp = document.createElement("span");
+  const sp = activeDocument.createElement("span");
   sp.className = "obb-book-opt-label";
   sp.textContent = optLabel(fr, def);
-  const inp = document.createElement("input");
+  const inp = activeDocument.createElement("input");
   inp.type = "text";
   inp.value = typeof getLayout().values[def.id] === "string" ? String(getLayout().values[def.id]) : "";
   inp.spellcheck = false;
-  inp.addEventListener("change", async () => {
-    await patchValues({ [def.id]: inp.value });
+  inp.addEventListener("change", () => {
+    void patchValues({ [def.id]: inp.value });
   });
   row.append(sp, inp);
   return row;
@@ -355,53 +361,57 @@ export function mountSectionOrderPanel(
   setLayout: (next: BookLayoutState) => Promise<void>,
 ): void {
   root.replaceChildren();
-  const h = document.createElement("h4");
+  const h = activeDocument.createElement("h4");
   h.className = "obb-book-options-heading";
   h.textContent = fr.ui.sectionOrder;
   root.appendChild(h);
 
-  const hint = document.createElement("p");
+  const hint = activeDocument.createElement("p");
   hint.className = "obbwasm-help-text";
   hint.textContent = fr.ui.sectionOrderHint.replace("Glisser-déposer", "Flèches");
   root.appendChild(hint);
 
-  const list = document.createElement("div");
+  const list = activeDocument.createElement("div");
   list.className = "obb-section-order-list";
   root.appendChild(list);
 
   function redraw() {
     list.replaceChildren();
     for (const id of getLayout().sectionOrder) {
-      const row = document.createElement("div");
+      const row = activeDocument.createElement("div");
       row.className = "obb-section-order-row";
-      const grip = document.createElement("span");
+      const grip = activeDocument.createElement("span");
       grip.className = "obb-section-order-grip";
       grip.textContent = "⋮⋮";
-      const lab = document.createElement("span");
+      const lab = activeDocument.createElement("span");
       lab.textContent = sectionLabel(fr, id);
-      const btns = document.createElement("span");
+      const btns = activeDocument.createElement("span");
       btns.className = "obb-section-order-btns";
-      const up = document.createElement("button");
+      const up = activeDocument.createElement("button");
       up.type = "button";
       up.textContent = "↑";
       up.className = "mod-muted";
-      const down = document.createElement("button");
+      const down = activeDocument.createElement("button");
       down.type = "button";
       down.textContent = "↓";
       down.className = "mod-muted";
-      up.addEventListener("click", async () => {
-        const layout = getLayout();
-        const sectionOrder = moveInOrder(layout.sectionOrder, id, -1);
-        const values = syncPlacementValuesFromSectionOrder(layout.values, sectionOrder);
-        await setLayout({ ...layout, sectionOrder, values });
-        redraw();
+      up.addEventListener("click", () => {
+        void (async () => {
+          const layout = getLayout();
+          const sectionOrder = moveInOrder(layout.sectionOrder, id, -1);
+          const values = syncPlacementValuesFromSectionOrder(layout.values, sectionOrder);
+          await setLayout({ ...layout, sectionOrder, values });
+          redraw();
+        })();
       });
-      down.addEventListener("click", async () => {
-        const layout = getLayout();
-        const sectionOrder = moveInOrder(layout.sectionOrder, id, 1);
-        const values = syncPlacementValuesFromSectionOrder(layout.values, sectionOrder);
-        await setLayout({ ...layout, sectionOrder, values });
-        redraw();
+      down.addEventListener("click", () => {
+        void (async () => {
+          const layout = getLayout();
+          const sectionOrder = moveInOrder(layout.sectionOrder, id, 1);
+          const values = syncPlacementValuesFromSectionOrder(layout.values, sectionOrder);
+          await setLayout({ ...layout, sectionOrder, values });
+          redraw();
+        })();
       });
       btns.append(up, down);
       row.append(grip, lab, btns);

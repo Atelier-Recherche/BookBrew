@@ -1,23 +1,27 @@
 README.local.md
-# Données locales / production (jamais dans le dépôt)
+# DonnÃ©es locales / production (jamais dans le dÃ©pÃ´t)
 app/data/
 
 # Auth (copier depuis auth-config.sample.php)
 app/api/auth-config.local.php
 
-# Déploiement : secrets FTP / chemins machine (copier depuis un modèle local si besoin)
+# Déploiement : secrets FTP / chemins machine (local uniquement)
 deploy.ps1
 deploy.local.ps1
-dora
 
-# Gabarit Dora6 personnel
-typeset/layout/French-dora6-layout.typ
-typeset/cover/French-dora6-cover-A4.typ
-typeset/impose/dora6-A3-16signature.typ
-typeset/impose/dora6-A4-8signature.typ
+# Dora — personnel, jamais public (dossier + tout fichier dont le nom contient dora)
+dora/
+*dora*
+*Dora*
+
+# Polices Dora / Fell (hors catalogue public)
 typeset/fonts/FeFCrm2.ttf
 typeset/fonts/FeFCit2.ttf
 typeset/fonts/FeENsc2.ttf
 typeset/fonts/FeFCrm2bold.ttf
 typeset/fonts/FeFCit2bold.ttf
-typeset/presets/french-dora6-*.json
+
+old/
+build.ps1
+deploy.ps1
+release.ps1

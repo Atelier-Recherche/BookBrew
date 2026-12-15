@@ -12,9 +12,7 @@ export function initPdfJsWorker(workerSrc: string): void {
 
 function ensurePdfJsWorker(): void {
   if (!workerConfigured && !GlobalWorkerOptions.workerSrc) {
-    throw new Error(
-      'PDF.js : worker non configuré. Vérifiez que "pdf.worker.min.mjs" est bien dans le dossier du plugin.',
-    );
+    throw new Error("PDF.js : worker non configuré (blob embarqué manquant).");
   }
 }
 

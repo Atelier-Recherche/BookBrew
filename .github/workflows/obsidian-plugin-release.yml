@@ -1,66 +1,86 @@
-# Release plugin Obsidian (tag semver x.y.z, sans préfixe "v").
-# Copier avec Release-Plugin.ps1 + obsidian-plugin/version-bump.mjs.
-#
-# CHECKLIST lors d'un nouveau dépôt / monorepo :
-# - permissions.contents: write
-# - checkout@v5, setup-node@v5, node 24, FORCE_JAVASCRIPT_ACTIONS_TO_NODE24
-# - npm ci : NE PAS installer tout le monorepo si un workspace a des deps OS-specific en direct
-#   (ex. @rolldown/binding-win32-x64-msvc → EBADPLATFORM sur ubuntu). Limiter -w aux workspaces utiles.
-# - body_path = même nom que $ReleaseNotesFile dans Release-Plugin.ps1 (commité avec le tag)
-# - chemins "files:" et "test -f" = préfixe dossier plugin (ci-dessous : obsidian-plugin/)
-#
-name: Obsidian plugin release
+# Attestations + assets plugin Obsidian (3 fichiers catalogue).
+# release.ps1 cree souvent la release en local ; ce workflow complete
+# (upload si besoin) et signe les artefacts quand un tag semver est pousse.
+name: Release Obsidian plugin
 
 on:
   push:
     tags:
-      - "[0-9]+.[0-9]+.[0-9]+"
-
-permissions:
-  contents: write
-
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      # Tags plugin = semver pur (0.1.5). Ignore web-*.
+      - "[0-9]*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag / version a attester (ex: 0.1.5)"
+        required: true
 
 jobs:
-  release:
+  build:
+    if: ${{ github.event_name == 'workflow_dispatch' || !startsWith(github.ref_name, 'web-') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
 
       - uses: actions/setup-node@v5
         with:
           node-version: "24"
           cache: npm
 
-      # Monorepo : lister uniquement les workspaces nécessaires au plugin (évite web/ et deps win32).
       - name: Install dependencies (core + plugin)
         run: npm ci --include-workspace-root -w @obbwasm/core -w obsidian-plugin
 
       - name: Build core + plugin
         run: npm run build -w @obbwasm/core && npm run build -w obsidian-plugin
 
-      - name: Verify artefacts
+      - name: Stage release assets
         run: |
-          test -f obsidian-plugin/main.js
-          test -f obsidian-plugin/manifest.json
-          test -f obsidian-plugin/styles.css
-          test -f obsidian-plugin/versions.json
-          test -f obsidian-plugin/pdf.worker.min.mjs
-          test -f obsidian-plugin-release-notes.md
+          mkdir -p release-assets
+          cp obsidian-plugin/main.js release-assets/
+          cp obsidian-plugin/manifest.json release-assets/
+          cp obsidian-plugin/styles.css release-assets/
 
-      - name: Create GitHub release (latest)
-        uses: softprops/action-gh-release@v2
+      - name: Resolve tag name
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "name=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate artifact attestation
+        uses: actions/attest@v2
         with:
-          name: ${{ github.ref_name }}
-          draft: false
-          prerelease: false
-          make_latest: true
-          generate_release_notes: false
-          body_path: obsidian-plugin-release-notes.md
-          files: |
-            obsidian-plugin/main.js
-            obsidian-plugin/manifest.json
-            obsidian-plugin/styles.css
-            obsidian-plugin/versions.json
-            obsidian-plugin/pdf.worker.min.mjs
+          subject-path: |
+            release-assets/main.js
+            release-assets/manifest.json
+            release-assets/styles.css
+
+      - name: Ensure GitHub release with plugin assets
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.name }}
+        run: |
+          set -e
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG existe deja — upload/clobber des assets plugin"
+            gh release upload "$TAG" \
+              release-assets/main.js \
+              release-assets/manifest.json \
+              release-assets/styles.css \
+              --clobber
+          else
+            echo "Creation release $TAG"
+            gh release create "$TAG" \
+              --title="BookBrew plugin $TAG" \
+              --generate-notes \
+              release-assets/main.js \
+              release-assets/manifest.json \
+              release-assets/styles.css
+          fi

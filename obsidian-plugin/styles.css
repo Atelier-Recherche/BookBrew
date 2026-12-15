@@ -85,7 +85,7 @@
 }
 
 .obbwasm-preview-panel-body[hidden] {
-  display: none !important;
+  display: none;
 }
 
 .obbwasm-view-body {
@@ -314,7 +314,7 @@
 
 .obb-book-options-section-grid[hidden],
 .obb-book-options-labels-grid[hidden] {
-  display: none !important;
+  display: none;
 }
 
 .obb-book-opt-field.inline-field {

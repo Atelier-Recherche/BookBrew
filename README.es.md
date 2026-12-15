@@ -120,7 +120,7 @@ npm run build -w obsidian-plugin
 
 Copia al vault: script `deployplugin.ps1` (adaptar la ruta del vault).
 
-Release del plugin (semver + tag → GitHub Actions): `Release-Plugin.ps1`.
+Release del plugin (semver + tag → GitHub Actions): `.\release.ps1` (sitio: tag `web-x.y.z`).
 
 ---
 
@@ -174,6 +174,6 @@ Plantillas + sitio: ver `deploy.ps1` en la raíz del repositorio.
 
 <div align="center">
 
-<sub><a href="README.md">🇫🇷 Français</a> · <a href="README.en.md">🇬🇧 English</a> · <a href="README.de.md">🇩🇪 Deutsch</a> · 🇪🇸 Español · BookBrew / OBB WASM — <a href="https://atelier.atechnologie.fr/">l'Atelier</a></sub>
+<sub><a href="README.md">🇫🇷 Français</a> · <a href="README.en.md">🇬🇧 English</a> · <a href="README.de.md">🇩🇪 Deutsch</a> · 🇪🇸 Español · BookBrew — <a href="https://atelier.atechnologie.fr/">l'Atelier</a></sub>
 
 </div>

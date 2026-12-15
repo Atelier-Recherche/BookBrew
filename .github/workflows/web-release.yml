@@ -1,0 +1,62 @@
+# Release site BookBrew (tags web-x.y.z) — separee du plugin Obsidian.
+name: Release BookBrew web
+
+on:
+  push:
+    tags:
+      - "web-*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag web (ex: web-0.1.5)"
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies (core + web)
+        run: npm ci --include-workspace-root -w @obbwasm/core -w web
+
+      - name: Build core + web
+        run: npm run build -w @obbwasm/core && npm run build -w web
+
+      - name: Zip dist
+        run: |
+          cd web/dist
+          zip -r ../../bookbrew-web.zip .
+
+      - name: Resolve tag name
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "name=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Ensure GitHub release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.name }}
+        run: |
+          set -e
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" bookbrew-web.zip --clobber
+          else
+            gh release create "$TAG" \
+              --title="BookBrew web ${TAG#web-}" \
+              --generate-notes \
+              bookbrew-web.zip
+          fi

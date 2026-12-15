@@ -44,9 +44,9 @@ import {
   WorkspaceLeaf,
   normalizePath,
   requestUrl,
+  TFile,
   type App,
   type FileSystemAdapter,
-  type TFile,
 } from "obsidian";
 import { mountBookLayoutPresetsPanel, type PresetLoadDetail, type StoredBookPreset } from "./bookLayoutPresetsPanel.js";
 import { mountBookOptionsPanel, mountSectionOrderPanel } from "./bookOptionsPanel.js";
@@ -59,11 +59,12 @@ import { listTypFiles } from "./listTypFiles.js";
 import { mergeManifestWithLocalDiscovered } from "./localTemplates.js";
 import { nodeFs, nodePath, tryNodeFs, tryNodePath } from "./platform.js";
 import { countPdfPages, extractPdfPageTexts, initPdfJsWorker } from "./pdfPageCount.js";
+import { getEmbeddedPdfWorkerUrl } from "./pdfWorkerEmbedded.js";
 import type { TemplatesManifestV1 } from "./templatesManifest.js";
 import { DEFAULT_TEMPLATES_MANIFEST_URL, GITHUB_REPO_ARCHIVE_MAIN } from "./urls.js";
 import { PANDOC_WASM_DOWNLOAD_URL, TYPST_COMPILER_WASM_DOWNLOAD_URL } from "./wasmFetch.js";
 
-export const VIEW_TYPE_OBB = "obbwasm-book-preview";
+export const VIEW_TYPE_OBB = "bookbrew-preview";
 
 /** Au-delà, l’iframe PDF fait planter Obsidian sur de gros livres. */
 const PDF_PREVIEW_MAX_BYTES = 12 * 1024 * 1024;
@@ -168,18 +169,18 @@ function resolveLocalImageToFile(app: App, sourceFile: TFile, refRaw: string): T
 
   for (const c of candidates) {
     const af = app.vault.getAbstractFileByPath(c);
-    if (af && "extension" in af) return af as TFile;
+    if (af instanceof TFile) return af;
   }
 
   const dest = app.metadataCache.getFirstLinkpathDest(refRaw.trim(), sourceFile.path);
-  if (dest && "extension" in dest) return dest as TFile;
+  if (dest instanceof TFile) return dest;
 
   if (!normRef.includes("/") && sourceFile.parent) {
     for (const child of sourceFile.parent.children) {
       if (!("children" in child)) continue;
       const subPath = normalizePath(`${child.path}/${normRef}`);
       const af = app.vault.getAbstractFileByPath(subPath);
-      if (af && "extension" in af) return af as TFile;
+      if (af instanceof TFile) return af;
     }
   }
 
@@ -219,7 +220,7 @@ async function typstFontFetcherObsidian(input: RequestInfo | URL, init?: Request
     method: "GET",
     throw: false,
     headers: {
-      "User-Agent": "Mozilla/5.0 (compatible; ObbWasm-Obsidian/1)",
+      "User-Agent": "Mozilla/5.0 (compatible; BookBrew/1)",
       Accept: "*/*",
       ...(init?.headers as Record<string, string> | undefined),
     },
@@ -295,22 +296,9 @@ export default class ObbWasmBookPlugin extends Plugin {
   /** Vue livre ouverte — mise à jour du statut de compilation. */
   private bookPreviewView: ObbBookView | null = null;
 
-  /** URI du worker PDF.js (requis pour compter les pages / imposition). */
+  /** URI du worker PDF.js embarqué (blob) — pas d’asset release séparé. */
   private configurePdfJsWorker(): void {
-    const rel = normalizePath(`${this.app.vault.configDir}/plugins/${this.manifest.id}/pdf.worker.min.mjs`);
-    try {
-      initPdfJsWorker(this.app.vault.adapter.getResourcePath(rel));
-      return;
-    } catch {
-      /* fallback desktop */
-    }
-    const path = nodePath();
-    const fs = tryNodeFs();
-    if (!fs) return;
-    const abs = path.join(this.pluginDir(), "pdf.worker.min.mjs");
-    if (!fs.existsSync(abs)) return;
-    const href = abs.replace(/\\/g, "/");
-    initPdfJsWorker(href.startsWith("/") ? `file://${href}` : `file:///${href}`);
+    initPdfJsWorker(getEmbeddedPdfWorkerUrl());
   }
 
   async onload(): Promise<void> {
@@ -319,10 +307,10 @@ export default class ObbWasmBookPlugin extends Plugin {
     this.resolveTemplatesManifest();
     await this.refreshTemplateMeta();
     this.registerView(VIEW_TYPE_OBB, (leaf) => new ObbBookView(leaf, this));
-    this.addRibbonIcon("book-open", "OBB livre PDF", () => void this.activateView());
+    this.addRibbonIcon("book-open", "BookBrew", () => void this.activateView());
     this.addCommand({
-      id: "open-obb-book-view",
-      name: "Ouvrir la vue livre OBB",
+      id: "open-bookbrew-view",
+      name: "Ouvrir la vue BookBrew",
       callback: () => void this.activateView(),
     });
     this.addSettingTab(new ObbWasmSettingTab(this.app, this));
@@ -338,7 +326,7 @@ export default class ObbWasmBookPlugin extends Plugin {
     const adapter = this.app.vault.adapter as Partial<FileSystemAdapter>;
     if (typeof adapter.getBasePath === "function") {
       const base = adapter.getBasePath();
-      return path.join(base, ".obsidian", "plugins", id);
+      return path.join(base, this.app.vault.configDir, "plugins", id);
     }
     const fromManifest = this.manifest.dir?.trim();
     if (!fromManifest) {
@@ -732,10 +720,9 @@ export default class ObbWasmBookPlugin extends Plugin {
     if (!p) return null;
     const norm = normalizePath(p);
     const af = this.app.vault.getAbstractFileByPath(norm);
-    if (!af || !("extension" in af)) return null;
-    const tf = af as TFile;
+    if (!(af instanceof TFile)) return null;
     try {
-      return await this.app.vault.read(tf);
+      return await this.app.vault.read(af);
     } catch {
       return null;
     }
@@ -753,15 +740,12 @@ export default class ObbWasmBookPlugin extends Plugin {
     if (bibPath) {
       const norm = normalizePath(bibPath);
       const af = this.app.vault.getAbstractFileByPath(norm);
-      if (af && "extension" in af) {
-        const tf = af as TFile;
-        if (tf.extension.toLowerCase() === "bib") {
-          try {
-            const bin = await this.app.vault.adapter.readBinary(tf.path);
-            bibliography = { name: PANDOC_BIB, blob: new Blob([bin]) };
-          } catch {
-            /* fichier illisible */
-          }
+      if (af instanceof TFile && af.extension.toLowerCase() === "bib") {
+        try {
+          const bin = await this.app.vault.adapter.readBinary(af.path);
+          bibliography = { name: PANDOC_BIB, blob: new Blob([bin]) };
+        } catch {
+          /* fichier illisible */
         }
       }
     }
@@ -770,15 +754,12 @@ export default class ObbWasmBookPlugin extends Plugin {
       if (cslPath) {
         const norm = normalizePath(cslPath);
         const af = this.app.vault.getAbstractFileByPath(norm);
-        if (af && "extension" in af) {
-          const tf = af as TFile;
-          if (tf.extension.toLowerCase() === "csl") {
-            try {
-              const bin = await this.app.vault.adapter.readBinary(tf.path);
-              csl = { name: PANDOC_CSL, blob: new Blob([bin]) };
-            } catch {
-              /* */
-            }
+        if (af instanceof TFile && af.extension.toLowerCase() === "csl") {
+          try {
+            const bin = await this.app.vault.adapter.readBinary(af.path);
+            csl = { name: PANDOC_CSL, blob: new Blob([bin]) };
+          } catch {
+            /* */
           }
         }
       }
@@ -1246,8 +1227,8 @@ export default class ObbWasmBookPlugin extends Plugin {
 
   async reopenVaultFileInNewTab(vaultRelativePath: string): Promise<void> {
     const f = this.app.vault.getAbstractFileByPath(normalizePath(vaultRelativePath));
-    if (f && "extension" in f) {
-      await this.app.workspace.getLeaf(true).openFile(f as TFile);
+    if (f instanceof TFile) {
+      await this.app.workspace.getLeaf(true).openFile(f);
     }
   }
 
@@ -1264,8 +1245,8 @@ export default class ObbWasmBookPlugin extends Plugin {
 
     const writeOnce = async (): Promise<void> => {
       const existing = this.app.vault.getAbstractFileByPath(dest);
-      if (existing && "extension" in existing) {
-        await this.app.vault.modifyBinary(existing as TFile, buf);
+      if (existing instanceof TFile) {
+        await this.app.vault.modifyBinary(existing, buf);
       } else {
         await this.app.vault.createBinary(dest, buf);
       }
@@ -1312,7 +1293,7 @@ export default class ObbWasmBookPlugin extends Plugin {
       leaf = this.app.workspace.getRightLeaf(false) ?? this.app.workspace.getLeaf(true);
     }
     await leaf.setViewState({ type: VIEW_TYPE_OBB, active: true });
-    this.app.workspace.revealLeaf(leaf);
+    await this.app.workspace.revealLeaf(leaf);
   }
 }
 
@@ -1329,7 +1310,7 @@ class ObbBookView extends ItemView {
   }
 
   getDisplayText(): string {
-    return "OBB livre PDF";
+    return "BookBrew";
   }
 
   getIcon(): string {
@@ -1365,9 +1346,11 @@ class ObbBookView extends ItemView {
 
   private bindMeta(input: HTMLInputElement, key: "title" | "author" | "publisher"): void {
     input.value = this.plugin.settings[key];
-    input.addEventListener("change", async () => {
-      this.plugin.settings[key] = input.value;
-      await this.plugin.saveSettings();
+    input.addEventListener("change", () => {
+      void (async () => {
+        this.plugin.settings[key] = input.value;
+        await this.plugin.saveSettings();
+      })();
     });
   }
 
@@ -1557,16 +1540,20 @@ class ObbBookView extends ItemView {
     const bibPathInput = this.labeledText(citeSec, "Bibliographie (.bib)");
     bibPathInput.placeholder = "ex. Bibliographie/refs.bib";
     bibPathInput.value = this.plugin.settings.bibliographyVaultPath;
-    bibPathInput.addEventListener("change", async () => {
-      this.plugin.settings.bibliographyVaultPath = bibPathInput.value;
-      await this.plugin.saveSettings();
+    bibPathInput.addEventListener("change", () => {
+      void (async () => {
+        this.plugin.settings.bibliographyVaultPath = bibPathInput.value;
+        await this.plugin.saveSettings();
+      })();
     });
     const cslPathInput = this.labeledText(citeSec, "Style de citations (.csl)");
     cslPathInput.placeholder = "ex. Styles/apa.csl";
     cslPathInput.value = this.plugin.settings.cslVaultPath;
-    cslPathInput.addEventListener("change", async () => {
-      this.plugin.settings.cslVaultPath = cslPathInput.value;
-      await this.plugin.saveSettings();
+    cslPathInput.addEventListener("change", () => {
+      void (async () => {
+        this.plugin.settings.cslVaultPath = cslPathInput.value;
+        await this.plugin.saveSettings();
+      })();
     });
     citeSec.createEl("p", {
       cls: "obbwasm-help-text",
@@ -1575,16 +1562,20 @@ class ObbBookView extends ItemView {
     const glossaryPathInput = this.labeledText(citeSec, "Note glossaire (vault)");
     glossaryPathInput.placeholder = "ex. Livre/glossaire.md";
     glossaryPathInput.value = this.plugin.settings.glossaryVaultPath;
-    glossaryPathInput.addEventListener("change", async () => {
-      this.plugin.settings.glossaryVaultPath = glossaryPathInput.value;
-      await this.plugin.saveSettings();
+    glossaryPathInput.addEventListener("change", () => {
+      void (async () => {
+        this.plugin.settings.glossaryVaultPath = glossaryPathInput.value;
+        await this.plugin.saveSettings();
+      })();
     });
     const nameIndexPathInput = this.labeledText(citeSec, "Note index des noms (vault)");
     nameIndexPathInput.placeholder = "ex. Livre/index.md";
     nameIndexPathInput.value = this.plugin.settings.nameIndexVaultPath;
-    nameIndexPathInput.addEventListener("change", async () => {
-      this.plugin.settings.nameIndexVaultPath = nameIndexPathInput.value;
-      await this.plugin.saveSettings();
+    nameIndexPathInput.addEventListener("change", () => {
+      void (async () => {
+        this.plugin.settings.nameIndexVaultPath = nameIndexPathInput.value;
+        await this.plugin.saveSettings();
+      })();
     });
     this.citeVaultInputs = {
       bib: bibPathInput,
@@ -1602,10 +1593,12 @@ class ObbBookView extends ItemView {
       gramSel.createEl("option", { text: `${g} g/m²`, value: String(g) });
     }
     gramSel.value = String(this.plugin.settings.grammage);
-    gramSel.addEventListener("change", async () => {
-      this.plugin.settings.grammage = Number(gramSel.value);
-      await this.plugin.saveSettings();
-      this.updateSpineHint();
+    gramSel.addEventListener("change", () => {
+      void (async () => {
+        this.plugin.settings.grammage = Number(gramSel.value);
+        await this.plugin.saveSettings();
+        this.updateSpineHint();
+      })();
     });
 
     const tplRow = layoutSec.createDiv({ cls: "obbwasm-field-row" });
@@ -1621,17 +1614,20 @@ class ObbBookView extends ItemView {
       tplSel.createEl("option", { text: "(réglages : Télécharger les gabarits)", value: "" });
     }
     tplSel.value = selId && tpls.some((x) => x.id === selId) ? selId : tpls[0]?.id ?? "";
-    tplSel.addEventListener("change", async () => {
-      this.plugin.settings.selectedTemplateId = tplSel.value;
-      await this.plugin.saveSettings();
-      await this.plugin.refreshTemplateMeta();
-      await this.rebuildBookOptionsUI();
+    tplSel.addEventListener("change", () => {
+      void (async () => {
+        this.plugin.settings.selectedTemplateId = tplSel.value;
+        await this.plugin.saveSettings();
+        await this.plugin.refreshTemplateMeta();
+        await this.rebuildBookOptionsUI();
+      })();
     });
 
     this.bookOptsRoot = layoutSec.createDiv({ cls: "obb-book-opts-root" });
     this.sectionOrderRoot = layoutSec.createDiv({ cls: "obb-section-order-root" });
     const presetsRoot = layoutSec.createDiv({ cls: "obb-presets-root" });
     mountBookLayoutPresetsPanel(presetsRoot, frLocale, {
+      app: this.app,
       listStored: () => this.plugin.parseStoredBookPresets(),
       listFilePresets: () => this.plugin.listBookPresetFiles(),
       saveCurrentAs: (name, overwriteId) => this.plugin.saveBookLayoutPreset(name, overwriteId),
@@ -1692,9 +1688,11 @@ class ObbBookView extends ItemView {
       covers.includes(this.plugin.settings.selectedCoverTemplatePath)
         ? this.plugin.settings.selectedCoverTemplatePath
         : covers[0] ?? "";
-    covSel.addEventListener("change", async () => {
-      this.plugin.settings.selectedCoverTemplatePath = covSel.value;
-      await this.plugin.saveSettings();
+    covSel.addEventListener("change", () => {
+      void (async () => {
+        this.plugin.settings.selectedCoverTemplatePath = covSel.value;
+        await this.plugin.saveSettings();
+      })();
     });
 
     const ipRow = covSec.createDiv({ cls: "obbwasm-field-row" });
@@ -1705,11 +1703,13 @@ class ObbBookView extends ItemView {
       attr: { min: "1", step: "1" },
     });
     this.innerPagesInput.value = String(this.plugin.settings.innerPages);
-    this.innerPagesInput.addEventListener("change", async () => {
-      const n = Number(this.innerPagesInput.value);
-      this.plugin.settings.innerPages = Number.isFinite(n) && n > 0 ? Math.round(n) : 1;
-      await this.plugin.saveSettings();
-      this.updateSpineHint();
+    this.innerPagesInput.addEventListener("change", () => {
+      void (async () => {
+        const n = Number(this.innerPagesInput.value);
+        this.plugin.settings.innerPages = Number.isFinite(n) && n > 0 ? Math.round(n) : 1;
+        await this.plugin.saveSettings();
+        this.updateSpineHint();
+      })();
     });
 
     this.spineHintEl = covSec.createEl("p", { cls: "obbwasm-help-text" });
@@ -1740,9 +1740,11 @@ class ObbBookView extends ItemView {
       imposes.includes(this.plugin.settings.selectedImpositionTemplatePath)
         ? this.plugin.settings.selectedImpositionTemplatePath
         : imposes[0] ?? "";
-    impSel.addEventListener("change", async () => {
-      this.plugin.settings.selectedImpositionTemplatePath = impSel.value;
-      await this.plugin.saveSettings();
+    impSel.addEventListener("change", () => {
+      void (async () => {
+        this.plugin.settings.selectedImpositionTemplatePath = impSel.value;
+        await this.plugin.saveSettings();
+      })();
     });
 
     const thickRow = impSec.createDiv({ cls: "obbwasm-field-row" });
@@ -1753,12 +1755,14 @@ class ObbBookView extends ItemView {
       attr: { min: "0.01", step: "0.01" },
     });
     thickIn.value = String(this.plugin.settings.impositionPaperThicknessMm);
-    thickIn.addEventListener("change", async () => {
-      const v = Number(thickIn.value);
-      this.plugin.settings.impositionPaperThicknessMm =
-        Number.isFinite(v) && v > 0 ? Number(v.toFixed(4)) : 0.1;
-      thickIn.value = String(this.plugin.settings.impositionPaperThicknessMm);
-      await this.plugin.saveSettings();
+    thickIn.addEventListener("change", () => {
+      void (async () => {
+        const v = Number(thickIn.value);
+        this.plugin.settings.impositionPaperThicknessMm =
+          Number.isFinite(v) && v > 0 ? Number(v.toFixed(4)) : 0.1;
+        thickIn.value = String(this.plugin.settings.impositionPaperThicknessMm);
+        await this.plugin.saveSettings();
+      })();
     });
 
     impSec.createDiv({ cls: "obbwasm-actions-row" }).createEl("button", { text: "Générer imposition PDF" }, (b) => {
@@ -1825,7 +1829,7 @@ class ObbBookView extends ItemView {
     try {
       const { pdf, fileBase } = await this.plugin.compileActiveNoteToPdf();
       this.clearPdfPreview();
-      const dest = await this.plugin.saveAuxPdf(pdf, "-obb");
+      const dest = await this.plugin.saveAuxPdf(pdf, "-bookbrew");
       const previewSkipped = pdf.byteLength > PDF_PREVIEW_MAX_BYTES;
       if (!previewSkipped) this.showPdfPreview(pdf);
       this.setStatus(
@@ -1854,8 +1858,8 @@ class ObbBookView extends ItemView {
     this.setStatus("Export EPUB (sync pages PDF)… — peut prendre plusieurs minutes.");
     try {
       const { epub, fileBase } = await this.plugin.compileActiveNoteToEpub();
-      const dest = await this.plugin.saveAuxBinary(epub, "-obb", "epub");
-      this.setStatus(`OK — ${fileBase}-obb.epub (${epub.byteLength} octets)`);
+      const dest = await this.plugin.saveAuxBinary(epub, "-bookbrew", "epub");
+      this.setStatus(`OK — ${fileBase}-bookbrew.epub (${epub.byteLength} octets)`);
       new Notice(`EPUB enregistré : ${dest}`);
     } catch (e) {
       const msg = (e as Error).message;
@@ -1872,7 +1876,7 @@ class ObbBookView extends ItemView {
     try {
       const pdf = await this.plugin.compileCoverPdf();
       this.clearPdfPreview();
-      const dest = await this.plugin.saveAuxPdf(pdf, "-obb-cover");
+      const dest = await this.plugin.saveAuxPdf(pdf, "-bookbrew-cover");
       this.showPdfPreview(pdf);
       this.setStatus(`Couverture — ${dest}`);
       new Notice(`Couverture : ${dest}`);
@@ -1891,7 +1895,7 @@ class ObbBookView extends ItemView {
     try {
       const pdf = await this.plugin.compileImpositionPdf();
       this.clearPdfPreview();
-      const dest = await this.plugin.saveAuxPdf(pdf, "-obb-imposition");
+      const dest = await this.plugin.saveAuxPdf(pdf, "-bookbrew-imposition");
       this.showPdfPreview(pdf);
       this.setStatus(`Imposition — ${dest}`);
       new Notice(`Imposition : ${dest}`);
@@ -1925,7 +1929,6 @@ class ObbWasmSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
     this.plugin.hydrateManifestFromDisk();
-    new Setting(containerEl).setName("OBB WASM Book").setHeading();
 
     new Setting(containerEl)
       .setName("Typst compiler wasm")

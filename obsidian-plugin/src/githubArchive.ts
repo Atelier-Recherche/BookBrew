@@ -4,6 +4,11 @@ const LEGACY_TYPESET_TYST = "/typeset/typst/";
 const TYPESET_SLASH = "/typeset/";
 const FLAT_FIRST_SEG = new Set(["layout", "shared", "cover", "impose", "fonts", "presets"]);
 
+/** Gabarits personnels (ex. Dora) : jamais extraits depuis le dépôt public. */
+function isPrivateTypesetRel(rel: string): boolean {
+  return /dora/i.test(rel.replace(/\\/g, "/"));
+}
+
 function findTypesetExtractRoot(names: string[]): { prefix: string; legacyTypst: boolean } | null {
   for (const name of names) {
     const i = name.indexOf(LEGACY_TYPESET_TYST);
@@ -39,17 +44,13 @@ export async function extractTypesetFromGithubRepoZip(
   if (names.length === 0) return 0;
   const found = findTypesetExtractRoot(names);
   if (!found) return 0;
-  const { prefix, legacyTypst } = found;
+  const { prefix } = found;
   let n = 0;
   for (const name of names) {
     if (!name.startsWith(prefix)) continue;
-    let rel = name.slice(prefix.length);
+    const rel = name.slice(prefix.length);
     if (!rel) continue;
-    if (legacyTypst) {
-      /* déjà relatif à typeset/typst/ → on écrit sous destRoot/typeset/<rel> */
-    } else {
-      /* relatif à typeset/ */
-    }
+    if (isPrivateTypesetRel(rel)) continue;
     const outPath = path.join(destRoot, "typeset", ...rel.split("/").filter(Boolean));
     const parent = path.dirname(outPath);
     if (!fs.existsSync(parent)) fs.mkdirSync(parent, { recursive: true });

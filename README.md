@@ -120,7 +120,7 @@ npm run build -w obsidian-plugin
 
 Copie locale vers le coffre : script `deployplugin.ps1` (à adapter selon votre chemin vault).
 
-Release plugin (semver + tag → GitHub Actions) : `Release-Plugin.ps1`.
+Release plugin (semver + tag → GitHub Actions) : `.\release.ps1` (site : tag `web-x.y.z`).
 
 ---
 
@@ -156,12 +156,12 @@ Déploiement gabarits + site : voir `deploy.ps1` à la racine.
 
 | Élément | Détail |
 | --- | --- |
-| **ID plugin** | `obbwasm-book` |
+| **ID plugin** | `bookbrew` |
 | **Licence** | MIT — [LICENSE](LICENSE) |
 | **Réseau** | Oui — téléchargement optionnel de gabarits Typst depuis GitHub (configurable) ; images distantes dans les documents si présentes dans le Markdown |
 | **Fichiers hors vault** | accès aux fichiers du coffre Obsidian pour la composition |
 | **Télémétrie / mise à jour auto** | non |
-| **Release** | `.\Release-Plugin.ps1` |
+| **Release** | `.\release.ps1` |
 
 ---
 
@@ -187,6 +187,6 @@ Déploiement gabarits + site : voir `deploy.ps1` à la racine.
 
 <div align="center">
 
-<sub>🇫🇷 <a href="README.md">Français</a> · <a href="README.en.md">🇬🇧 English</a> · <a href="README.de.md">🇩🇪 Deutsch</a> · <a href="README.es.md">🇪🇸 Español</a> · BookBrew / OBB WASM — <a href="https://atelier.atechnologie.fr/">l'Atelier</a></sub>
+<sub>🇫🇷 <a href="README.md">Français</a> · <a href="README.en.md">🇬🇧 English</a> · <a href="README.de.md">🇩🇪 Deutsch</a> · <a href="README.es.md">🇪🇸 Español</a> · BookBrew — <a href="https://atelier.atechnologie.fr/">l'Atelier</a></sub>
 
 </div>

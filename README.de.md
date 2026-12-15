@@ -174,6 +174,6 @@ Vorlagen + Site: siehe `deploy.ps1` im Repository-Wurzelverzeichnis.
 
 <div align="center">
 
-<sub><a href="README.md">🇫🇷 Français</a> · <a href="README.en.md">🇬🇧 English</a> · 🇩🇪 Deutsch · <a href="README.es.md">🇪🇸 Español</a> · BookBrew / OBB WASM — <a href="https://atelier.atechnologie.fr/">l'Atelier</a></sub>
+<sub><a href="README.md">🇫🇷 Français</a> · <a href="README.en.md">🇬🇧 English</a> · 🇩🇪 Deutsch · <a href="README.es.md">🇪🇸 Español</a> · BookBrew — <a href="https://atelier.atechnologie.fr/">l'Atelier</a></sub>
 
 </div>

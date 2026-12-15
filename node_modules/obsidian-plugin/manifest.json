@@ -1,11 +1,10 @@
 {
-	"id": "obbwasm-book",
-	"name": "OBB WASM Book",
+	"id": "bookbrew",
+	"name": "BookBrew",
 	"version": "0.1.4",
-	"minAppVersion": "1.5.0",
+	"minAppVersion": "1.7.2",
 	"description": "Composition livre Markdown → PDF (Pandoc + Typst WASM), gabarits téléchargeables.",
 	"author": "l'Atelier",
 	"authorUrl": "https://atelier.atechnologie.fr/activites/programmation-doutils/",
-	"isDesktopOnly": false,
-	"main": "main.js"
+	"isDesktopOnly": true
 }
